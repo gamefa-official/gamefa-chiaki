@@ -85,6 +85,8 @@ elseif(WIN32)
 	list(APPEND SOURCE_FILES
 		include/windowsWakeSleep.h
 		src/windowsWakeSleep.cpp
+		include/gamefaframe.h
+		src/gamefaframe.cpp
 	)
 endif()
 

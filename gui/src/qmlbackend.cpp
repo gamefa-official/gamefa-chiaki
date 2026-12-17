@@ -11,6 +11,7 @@
 #include "macWakeSleep.h"
 #elif defined(Q_OS_WINDOWS)
 #include "windowsWakeSleep.h"
+#include "gamefaframe.h"
 #endif
 #if CHIAKI_GUI_ENABLE_STEAM_SHORTCUT
 #include "steamtools.h"
@@ -1120,6 +1121,9 @@ void QmlBackend::createSession(const StreamSessionConnectInfo &connect_info)
         return;
     }
 
+#ifdef Q_OS_WIN
+    gamefa_frame_open();
+#endif
     connect(session, &StreamSession::FfmpegFrameAvailable, frame_thread->parent(), [this, use_opengl_renderer]() {
         ChiakiFfmpegDecoder *decoder = session->GetFfmpegDecoder();
         if (!decoder) {
@@ -1134,6 +1138,14 @@ void QmlBackend::createSession(const StreamSessionConnectInfo &connect_info)
         logDecoderFramePtsStats(static_cast<qint64>(chiaki_time_now_monotonic_us()), frame.pts, frame.duration);
         if (frame.recovered)
             pending_recovered_frame.storeRelaxed(1);
+
+#ifdef Q_OS_WIN
+        // (Gamefa: the picture for the subtitles, when the app asks for one)
+        if (QmlMainWindow *w = window) {
+            const auto mode = w->videoMode();
+            gamefa_frame_share(frame.frame, mode == QmlMainWindow::VideoMode::Normal ? 0 : mode == QmlMainWindow::VideoMode::Stretch ? 1 : w->zoomFactor() == -1 ? 2 : 3);
+        }
+#endif
 
         const qint64 prepare_begin_us = static_cast<qint64>(chiaki_time_now_monotonic_us());
         if (!prepareFrameForPresentation(frame, use_opengl_renderer))
