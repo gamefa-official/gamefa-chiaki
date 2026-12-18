@@ -342,6 +342,12 @@ int real_main(int argc, char *argv[])
 		// Gamefa: the quality asked for, kept in this profile's settings (read by the session's video profile)
 		{
 			Settings *gs = use_alt_settings ? &alt_settings : &settings;
+			// (Gamefa, owner 2026-12-18, F191 + report #1387, Windows 10: Gamefa's translation window over this one
+			// blank for one frame each time it changed, full screen or windowed. The log: vsync off, IMMEDIATE
+			// present — Windows put the remote on the screen alone, uncomposed, and each change of the window over
+			// it switched it back for a frame. With vsync (FIFO) the remote stays composed with the windows over it.)
+			settings.SetVSyncEnabled(true);
+			gs->SetVSyncEnabled(true);
 			if(parser.isSet(gf_resolution_option))
 			{
 				ChiakiVideoResolutionPreset r = parser.value(gf_resolution_option) == "720" ? CHIAKI_VIDEO_RESOLUTION_PRESET_720p : CHIAKI_VIDEO_RESOLUTION_PRESET_1080p;
