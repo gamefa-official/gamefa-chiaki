@@ -1139,14 +1139,6 @@ void QmlBackend::createSession(const StreamSessionConnectInfo &connect_info)
         if (frame.recovered)
             pending_recovered_frame.storeRelaxed(1);
 
-#ifdef Q_OS_WIN
-        // (Gamefa: the picture for the subtitles, when the app asks for one)
-        if (QmlMainWindow *w = window) {
-            const auto mode = w->videoMode();
-            gamefa_frame_share(frame.frame, mode == QmlMainWindow::VideoMode::Normal ? 0 : mode == QmlMainWindow::VideoMode::Stretch ? 1 : w->zoomFactor() == -1 ? 2 : 3);
-        }
-#endif
-
         const qint64 prepare_begin_us = static_cast<qint64>(chiaki_time_now_monotonic_us());
         if (!prepareFrameForPresentation(frame, use_opengl_renderer))
         {
@@ -1154,6 +1146,15 @@ void QmlBackend::createSession(const StreamSessionConnectInfo &connect_info)
             return;
         }
         const qint64 prepare_end_us = static_cast<qint64>(chiaki_time_now_monotonic_us());
+#ifdef Q_OS_WIN
+        // (Gamefa: the picture for the subtitles, when the app asks for one; owner 2026-12-20, "lag and dropped frames,
+        // the first remotes weren't like this": shared after the picture is made ready to show, so a hardware frame that is
+        // brought to memory to be shown anyway (d3d11va under Vulkan) is copied from there, not brought down a second time)
+        if (QmlMainWindow *w = window) {
+            const auto mode = w->videoMode();
+            gamefa_frame_share(frame.frame, mode == QmlMainWindow::VideoMode::Normal ? 0 : mode == QmlMainWindow::VideoMode::Stretch ? 1 : w->zoomFactor() == -1 ? 2 : 3);
+        }
+#endif
         if (prepare_end_us >= prepare_begin_us && prepare_end_us - prepare_begin_us >= 5000) {
             CHIAKI_NOISY_DEBUG().nospace()
                 << "[decode] prepare_frame_us=" << (prepare_end_us - prepare_begin_us)

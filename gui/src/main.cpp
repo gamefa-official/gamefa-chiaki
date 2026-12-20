@@ -348,6 +348,11 @@ int real_main(int argc, char *argv[])
 			// it switched it back for a frame. With vsync (FIFO) the remote stays composed with the windows over it.)
 			settings.SetVSyncEnabled(true);
 			gs->SetVSyncEnabled(true);
+			// (Gamefa, owner 2026-12-20: lag and dropped frames; report #1387 had "d3d11va" with the Vulkan renderer, each
+			// frame brought to memory and up again. Automatic picks the Vulkan decoder first, shown with no copy, and
+			// d3d11va / software only where it isn't there.)
+			settings.SetHardwareDecoder("auto");
+			gs->SetHardwareDecoder("auto");
 			if(parser.isSet(gf_resolution_option))
 			{
 				ChiakiVideoResolutionPreset r = parser.value(gf_resolution_option) == "720" ? CHIAKI_VIDEO_RESOLUTION_PRESET_720p : CHIAKI_VIDEO_RESOLUTION_PRESET_1080p;
